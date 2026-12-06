@@ -1,0 +1,13 @@
+.DS_Store
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.env
+/data
+artifacts/
+*.parquet
+*.zip
+*.joblib
+val_predictions.csv
+sample_submission.csv
+submission.csv
