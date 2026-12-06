@@ -5,3 +5,5 @@ scikit-learn==1.7.2
 joblib==1.6.0
 matplotlib==3.10.6
 jupyterlab==4.6.6
+catboost==1.2.8
+filelock==3.20.3
