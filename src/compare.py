@@ -29,7 +29,7 @@ def main():
     if args.repeats < 1:
         parser.error("--repeats должно быть положительным")
     data_dir = Path(os.environ.get("AVITO_DATA_DIR", "data")).expanduser()
-    val = pd.read_parquet(data_dir / "val.parquet", columns=["row_id", "session_id", "clicked"])
+    val = pd.read_parquet(data_dir / "val.parquet", columns=["row_id", "session_id", "user_id", "item_id", "clicked"])
     if val["session_id"].isna().any() or val["row_id"].isna().any() or not val["row_id"].is_unique:
         raise ValueError("Проверьте ключи val.")
     ids = pd.Index(val["row_id"])
@@ -37,6 +37,23 @@ def main():
     y = val["clicked"].to_numpy()
     a, b = roc_auc_score(y, first), roc_auc_score(y, second)
     print(f"ROC-AUC {a:.8f} и {b:.8f}, разность {b-a:+.8f}", flush=True)
+
+    bins = pd.qcut(second, 10, labels=False, duplicates="drop")
+    deciles = pd.DataFrame({"bin": bins, "p": second, "y": y}).groupby("bin").agg(
+        rows=("y", "size"), mean_score=("p", "mean"), ctr=("y", "mean"),
+    )
+    if not deciles.empty:
+        print("Нижняя и верхняя группы по оценке второй модели:")
+        print(deciles.iloc[[0, -1]].to_string())
+
+    pair_keys = ["user_id", "item_id"]
+    fit_pairs = pd.MultiIndex.from_frame(pd.read_parquet(data_dir / "train.parquet", columns=pair_keys))
+    seen = pd.MultiIndex.from_frame(val[pair_keys]).isin(fit_pairs.unique())
+    for name, mask in (("Знакомая пара", seen), ("Новая пара", ~seen)):
+        if np.unique(y[mask]).size == 2:
+            pair_a = roc_auc_score(y[mask], first[mask])
+            pair_b = roc_auc_score(y[mask], second[mask])
+            print(f"{name}: {mask.sum()} показов, ROC-AUC {pair_a:.8f} и {pair_b:.8f}")
 
     # В каждой реплике у обеих моделей одни и те же сессии и веса показов.
     codes, sessions = pd.factorize(val["session_id"])
