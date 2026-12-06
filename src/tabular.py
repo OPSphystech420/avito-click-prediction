@@ -20,11 +20,29 @@ from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
+from src.past import PastRates
+
 HISTORY = {
     "none": [],
     "text": ["hist_text_cos_mean"],
     "text-image": ["hist_text_cos_mean", "hist_image_cos_mean"],
 }
+
+
+PROFILES = ("base", "attributes", "item", "item-user", "counts", "past", "repeat", "recent", "snapshot")
+
+
+def model_config(config, profile):
+    if profile not in PROFILES:
+        raise ValueError(f"Неизвестный профиль: {profile}")
+    cats = list(config["categorical"])
+    if profile != "base":
+        cats.extend(config["attributes"]["category_fields"])
+    if profile in ("item", "item-user"):
+        cats.append("item_id")
+    if profile == "item-user":
+        cats.append("user_id")
+    return dict(config, categorical=cats, profile=profile)
 
 
 def indexed(frame):
@@ -36,10 +54,10 @@ def indexed(frame):
 def load_split(data_dir, history_dir, split, config, history):
     fields = config["categorical"] + config["numeric"]
     table = indexed(pd.read_parquet(
-        data_dir / f"{split}.parquet", columns=["row_id", "clicked", "hour", *fields]
+        data_dir / f"{split}.parquet", columns=["row_id", "hour", *fields] + ([] if split == "test" else ["clicked"])
     ))
-    target = table.pop("clicked")
-    if target.isna().any() or set(target.unique()) != {0, 1}:
+    target = table.pop("clicked") if split != "test" else None
+    if target is not None and (target.isna().any() or set(target.unique()) != {0, 1}):
         raise ValueError(f"В {split} ожидались обе бинарные метки.")
     hour = table.pop("hour") * (2 * np.pi / 24)
     table["hour_sin"] = np.sin(hour)
@@ -68,6 +86,31 @@ def load_split(data_dir, history_dir, split, config, history):
     return table, target
 
 
+def read_context(data_dir, split):
+    return indexed(pd.read_parquet(data_dir / f"{split}.parquet", columns=[
+        "row_id", "item_id", "user_id", "request_id", "session_id", "day_index", "hour", "category",
+    ]))
+
+
+def append_stats(table, stats, profile):
+    if profile == "counts":
+        stats = stats.filter(like="_log_shows")
+    if not table.index.equals(stats.index):
+        raise ValueError("Строки статистик и признаки не выровнены.")
+    return pd.concat([table, stats], axis=1)
+
+
+def prepare_fit(table, target, keys, config):
+    if config["profile"] not in ("counts", "past", "repeat", "recent", "snapshot"):
+        return table, None
+    options = config["past"]
+    profile = config["profile"]
+    encoder = PastRates(options["strength"], interactions=profile in ("repeat", "recent", "snapshot"),
+                        recency={"recent": "event", "snapshot": "snapshot"}.get(profile))
+    stats = encoder.fit_transform(keys, target, options["block_hours"])
+    return append_stats(table, stats, config["profile"]), encoder
+
+
 def build_model(name, config, columns):
     cats = config["categorical"]
     if name == "catboost":
@@ -86,19 +129,26 @@ def build_model(name, config, columns):
     ))
 
 
-def evaluate(model, table, target, out):
-    probability = model.predict_proba(table)[:, 1]
-    result = pd.DataFrame({"click_probability": probability}, index=target.index)
-    result.to_csv(out / "val_predictions.csv")
+def slice_auc(labels, probability):
+    if labels.nunique() != 2:
+        return None
+    return float(roc_auc_score(labels, probability))
+
+
+def evaluate(probability, table, target, known_item):
     scored = table[["category", "history_count"]].copy()
     scored["has_history"] = scored.pop("history_count").gt(0)
+    groups = ["category", "has_history"]
+    if known_item is not None:
+        scored["known_item"] = known_item
+        groups.append("known_item")
     scored["clicked"] = target
     scored["p"] = probability
     slices = []
-    for field in ("category", "has_history"):
+    for field in groups:
         for value, group in scored.groupby(field, observed=True):
             labels = group["clicked"]
-            auc = roc_auc_score(labels, group["p"]) if labels.nunique() == 2 else None
+            auc = slice_auc(labels, group["p"])
             slices.append({"field": field, "value": str(value), "rows": len(group),
                            "clicks": int(labels.sum()), "roc_auc": auc})
     return {"rows": len(target), "clicks": int(target.sum()),
@@ -107,16 +157,18 @@ def evaluate(model, table, target, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["train", "evaluate"])
+    parser.add_argument("action", choices=["train", "evaluate", "predict"])
     parser.add_argument("--model", choices=["logreg", "catboost"], required=True)
+    parser.add_argument("--profile", choices=PROFILES)
     parser.add_argument("--history", choices=HISTORY, default="none")
     parser.add_argument("--config", type=Path, default=Path("configs/tabular.toml"))
     args = parser.parse_args()
     with args.config.open("rb") as stream:
         config = tomllib.load(stream)
+    config = model_config(config, args.profile or config["default_profile"])
     data_dir = Path(os.environ.get("AVITO_DATA_DIR", config["data_dir"])).expanduser()
     root = Path(config["artifacts_dir"])
-    out = root / f"{args.model}-{args.history}"
+    out = root / config["profile"] / f"{args.model}-{args.history}"
     out.mkdir(parents=True, exist_ok=True)
     with FileLock(out / ".lock"), tempfile.TemporaryDirectory(dir=out) as tmp:
         run(args, config, data_dir, root / "history", out, Path(tmp))
@@ -126,27 +178,56 @@ def run(args, config, data_dir, history_dir, out, tmp):
     bundle = out / "model.joblib"
     predictions = out / "val_predictions.csv"
     report = out / "metrics.json"
+    submission = out / "submission.csv"
     if args.action == "train":
         table, target = load_split(data_dir, history_dir, "train", config, HISTORY[args.history])
+        keys = read_context(data_dir, "train").loc[table.index]
+        prep_start = perf_counter()
+        table, encoder = prepare_fit(table, target, keys, config)
+        prep_seconds = perf_counter() - prep_start
         model = build_model(args.model, config, table.columns)
         start = perf_counter()
         model.fit(table, target)
         seconds = perf_counter() - start
-        payload = {"model": model, "config": config, "history": args.history,
+        payload = {"encoder": encoder, "known_items": keys["item_id"].unique(),
+                   "prep_seconds": prep_seconds, "model": model, "config": config, "history": args.history,
                    "train_rows": len(table), "fit_seconds": seconds}
         joblib.dump(payload, tmp / bundle.name)
         report.unlink(missing_ok=True)
         predictions.unlink(missing_ok=True)
+        submission.unlink(missing_ok=True)
         (tmp / bundle.name).replace(bundle)
         print(f"{bundle}: {len(table)} строк, fit {seconds:.2f} с")
         return
 
     payload = joblib.load(bundle)
+    split = "val" if args.action == "evaluate" else "test"
     table, target = load_split(
-        data_dir, history_dir, "val", payload["config"], HISTORY[payload["history"]]
+        data_dir, history_dir, split, payload["config"], HISTORY[payload["history"]]
     )
-    metrics = evaluate(payload["model"], table, target, tmp)
-    metrics.update(train_rows=payload["train_rows"], fit_seconds=payload["fit_seconds"])
+    keys = read_context(data_dir, split).loc[table.index]
+    if payload.get("encoder") is not None:
+        stats = payload["encoder"].transform(keys)
+        table = append_stats(table, stats, payload["config"]["profile"])
+    start = perf_counter()
+    probability = pd.Series(payload["model"].predict_proba(table)[:, 1],
+                            index=table.index, name="click_probability")
+    predict_seconds = perf_counter() - start
+    if not probability.between(0, 1).all():
+        raise ValueError("Для каждого показа ожидалась конечная вероятность.")
+    if args.action == "predict":
+        ids = pd.Index(pd.read_csv(data_dir / "sample_submission.csv", usecols=["row_id"])["row_id"])
+        if not ids.is_unique or len(ids) != len(table) or not ids.isin(table.index).all():
+            raise ValueError("Ключи row_id файла показов и шаблона различаются.")
+        probability.loc[ids].to_csv(tmp / submission.name)
+        (tmp / submission.name).replace(submission)
+        print(submission)
+        return
+    probability.to_csv(tmp / predictions.name)
+    known = keys["item_id"].isin(payload["known_items"]) if "known_items" in payload else None
+    metrics = evaluate(probability, table, target, known)
+    metrics.update(train_rows=payload["train_rows"], fit_seconds=payload["fit_seconds"],
+                   prep_seconds=payload.get("prep_seconds"), predict_seconds=predict_seconds)
     (tmp / report.name).write_text(json.dumps(metrics, ensure_ascii=False, indent=2) + "\n")
     report.unlink(missing_ok=True)
     (tmp / predictions.name).replace(predictions)
