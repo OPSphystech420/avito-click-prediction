@@ -1,0 +1,26 @@
+default_profile = "repeat"
+data_dir = "data"
+artifacts_dir = "artifacts"
+seed = 42
+categorical = ["category", "subcategory", "brand", "color", "condition", "material"]
+numeric = ["price", "seller_reviews", "seller_rating", "image_count", "has_image", "history_count", "seller_is_pro", "delivery_available"]
+log1p = ["price", "seller_reviews"]
+
+[logreg]
+C = 1.0
+max_iter = 400
+min_frequency = 20
+
+[catboost]
+iterations = 175
+depth = 6
+learning_rate = 0.1
+l2_leaf_reg = 4
+thread_count = 4
+
+[attributes]
+category_fields = ["condition_furniture", "condition_clothing", "availability", "sale_kind", "product_kind", "lighting_kind", "bag_kind", "size", "shoe_size", "season", "materials", "product_type", "audience", "listing_kind"]
+
+[past]
+strength = 20
+block_hours = 3
