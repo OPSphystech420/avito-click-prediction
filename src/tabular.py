@@ -88,7 +88,7 @@ def load_split(data_dir, history_dir, split, config, history):
 
 def read_context(data_dir, split):
     return indexed(pd.read_parquet(data_dir / f"{split}.parquet", columns=[
-        "row_id", "item_id", "user_id", "request_id", "session_id", "day_index", "hour", "category",
+        "row_id", "item_id", "user_id", "request_id", "session_id", "day_index", "hour", "minute", "category",
     ]))
 
 
@@ -114,10 +114,15 @@ def prepare_fit(table, target, keys, config):
 def build_model(name, config, columns):
     cats = config["categorical"]
     if name == "catboost":
-        return CatBoostClassifier(
-            **config["catboost"], random_seed=config["seed"], cat_features=cats,
+        # Явные индикаторы значений исключают внутренние CTR по перестановкам train.
+        features = ColumnTransformer([
+            ("categorical", OneHotEncoder(handle_unknown="ignore"), cats),
+            ("numeric", "passthrough", [col for col in columns if col not in cats]),
+        ], sparse_threshold=1.0)
+        return make_pipeline(features, CatBoostClassifier(
+            **config["catboost"], random_seed=config["seed"],
             loss_function="Logloss", allow_writing_files=False, verbose=False,
-        )
+        ))
     params = config["logreg"]
     preprocess = ColumnTransformer([
         ("numeric", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()),

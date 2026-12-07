@@ -10,29 +10,39 @@ class PastRatesTest(unittest.TestCase):
     def setUp(self):
         # Вторая сессия проходит через два блока; третья начинается в её последнем.
         self.keys = pd.DataFrame({
-            "day_index": [0] * 5, "hour": [0, 1, 3, 3, 6],
+            "day_index": [0] * 5, "hour": [0, 1, 3, 3, 6], "minute": [59, 59, 0, 0, 10],
             "session_id": ["s0", "s1", "s1", "s2", "s3"],
             "request_id": ["r0", "r1", "r2", "r3", "r4"],
             "item_id": ["a", "a", "a", "a", "b"], "user_id": ["u"] * 5,
         }, index=list("ABCDE"))
         self.y = pd.Series([0, 1, 1, 0, 1], index=self.keys.index)
 
-    def test_only_closed_earlier_blocks(self):
-        values = PastRates(20).fit_transform(self.keys, self.y, block_hours=3)
-        self.assertTrue((values.loc[["A", "B"]] == 0).all().all())
-        expected = PastRates(20).fit(self.keys.iloc[:1], self.y.iloc[:1])
-        pd.testing.assert_frame_equal(values.loc[["C", "D"]], expected.transform(self.keys.loc[["C", "D"]]))
-        changed = self.y.copy()
-        changed.loc[["B", "C", "D", "E"]] = 1 - changed.loc[["B", "C", "D", "E"]]
-        other = PastRates(20).fit_transform(self.keys, changed, 3)
-        pd.testing.assert_frame_equal(values.iloc[:4], other.iloc[:4])
+    def test_strict_minute_prefix_is_invariant(self):
+        # C и D в одну минуту. E продолжает старые запрос и сессию в будущем.
+        keys = self.keys.assign(category="x")
+        keys.loc["E", ["session_id", "request_id"]] = ["s0", "r0"]
+        minute = (keys.day_index * 24 + keys.hour) * 60 + keys.minute
+        for mode in (None, "event", "snapshot"):
+            def encode(k, y):
+                return PastRates(20, interactions=True, recency=mode).fit_transform(k, y, 3)
+
+            full = encode(keys, self.y)
+            for row in keys.index:
+                with self.subTest(row=row, mode=mode):
+                    # Только более ранние показы и текущая строка без её настоящей метки.
+                    prefix = keys.loc[minute.lt(minute[row]) | (keys.index == row)]
+                    labels = self.y.loc[prefix.index].copy()
+                    labels.loc[row] = 1 - labels.loc[row]
+                    pd.testing.assert_series_equal(full.loc[row], encode(prefix, labels).loc[row])
+            shuffled = keys.sample(frac=1, random_state=23)
+            pd.testing.assert_frame_equal(full, encode(shuffled, self.y.loc[shuffled.index]).loc[keys.index])
 
     def test_repeated_pair_and_recency(self):
         keys = self.keys.assign(category=["x"] * 5)
         encoder = PastRates(20, interactions=True, recency="event")
         encoded = encoder.fit_transform(keys, self.y, block_hours=3)
-        self.assertAlmostEqual(encoded.loc["C", "user_id_item_id_log_shows"], np.log1p(1))
-        self.assertAlmostEqual(encoded.loc["C", "user_id_item_id_log_hours_since"], np.log1p(3))
+        self.assertAlmostEqual(encoded.loc["C", "user_id_item_id_log_shows"], np.log1p(2))
+        self.assertAlmostEqual(encoded.loc["C", "user_id_item_id_log_hours_since"], np.log1p(2))
         self.assertEqual(encoded.loc["E", "user_id_item_id_log_hours_since"], -1)
         future = keys.iloc[[0]].assign(day_index=1, hour=0)
         scored = encoder.transform(future)
@@ -46,17 +56,19 @@ class PastRatesTest(unittest.TestCase):
         pd.testing.assert_frame_equal(a, b)
         self.assertAlmostEqual(a.iloc[0]["item_id_log_hours_since"], np.log1p(4))
 
-    def test_request_crossing_block(self):
-        keys = self.keys.copy()
-        keys["session_id"] = keys.index
-        keys.loc[["B", "C"], "request_id"] = "shared"
-        values = PastRates(20).fit_transform(keys, self.y, 3)
-        self.assertAlmostEqual(values.loc["D", "item_id_log_shows"], np.log1p(1))
+    def test_frozen_snapshot_rejects_same_minute_and_past(self):
+        encoder = PastRates(20).fit(self.keys, self.y)
+        last = self.keys.iloc[[-1]]
+        for minute in [9, 10]:
+            with self.subTest(minute=minute), self.assertRaises(ValueError):
+                encoder.transform(last.assign(minute=minute))
+        encoder.transform(last.assign(minute=11))
 
     def test_inference_uses_frozen_fit(self):
         encoder = PastRates(20)
         encoder.fit_transform(self.keys, self.y, 3)
-        test_keys = pd.DataFrame({"item_id": ["a", "z"], "user_id": ["u", "new"]})
+        test_keys = pd.DataFrame({"item_id": ["a", "z"], "user_id": ["u", "new"],
+                                  "day_index": [1, 1], "hour": [0, 0], "minute": [0, 0]})
         result = encoder.transform(test_keys)
         self.assertAlmostEqual(result.loc[0, "item_id_log_shows"], np.log1p(4), places=6)
         self.assertTrue((result.loc[1] == 0).all())

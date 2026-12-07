@@ -4,6 +4,13 @@ import numpy as np
 import pandas as pd
 
 
+def absolute_minute(keys):
+    minute = (keys["day_index"].astype("int64") * 24 + keys["hour"]) * 60 + keys["minute"]
+    if minute.isna().any():
+        raise ValueError("Для временных признаков нужна минута каждого показа.")
+    return minute
+
+
 class PastRates:
     def __init__(self, strength, interactions=False, recency=None):
         if strength <= 0:
@@ -18,6 +25,7 @@ class PastRates:
     def fit(self, keys, target):
         if not keys.index.equals(target.index):
             raise ValueError("Порядок меток не совпадает с row_id.")
+        self.last_fit_minute = int(absolute_minute(keys).max()) if len(keys) else None
         if self.recency:
             time = keys["day_index"].astype(int) * 24 + keys["hour"]
             self.snapshot_hour = int(time.max()) + 1 if len(time) else 0
@@ -37,6 +45,10 @@ class PastRates:
         return self
 
     def transform(self, keys):
+        if not hasattr(self, "last_fit_minute"):
+            raise ValueError("Для проверки времени переобучите модель с новым справочником.")
+        if self.last_fit_minute is not None and absolute_minute(keys).le(self.last_fit_minute).any():
+            raise ValueError("В справочнике есть показы из той же минуты или из будущего.")
         features = []
         for group, stats in self.tables.items():
             idx = keys[group[0]] if len(group) == 1 else pd.MultiIndex.from_frame(keys[list(group)])
@@ -55,14 +67,11 @@ class PastRates:
     def fit_transform(self, keys, target, block_hours):
         if not 1 <= block_hours <= 24:
             raise ValueError("Размер временного блока должен быть от 1 до 24 часов.")
-        block = (24 * keys["day_index"].astype(int) + keys["hour"]) // block_hours
-        # Все строки сессии и запроса попадают в историю только после их последнего блока.
-        session_end = block.groupby(keys["session_id"]).transform("max")
-        request_end = block.groupby(keys["request_id"]).transform("max")
-        ready = np.maximum(session_end, request_end)
+        # Снимок для блока t строится только из показов до его начала.
+        block = absolute_minute(keys) // (block_hours * 60)
         encoded = []
         for current in sorted(block.unique()):
-            past = ready.lt(current)
+            past = block.lt(current)
             self.fit(keys.loc[past], target.loc[past])
             encoded.append(self.transform(keys.loc[block.eq(current)]))
         self.fit(keys, target)  # Для инференса таблицы фиксируются на всём fit.

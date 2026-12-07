@@ -4,4 +4,6 @@ P2,da3d8bb30bb0,configs/tabular.toml,табличные; history=none,catboost,�
 A0,85ea6843b516,configs/tabular.toml,"profile=base, history=none",logreg,Измерить качество исходных полей,0.58367029,6.82,Линейный контроль
 B0,85ea6843b516,configs/tabular.toml,"profile=base, history=none",catboost,Проверить эффект бустинга на исходных полях,0.59734943,12.23,Контроль при 175 деревьях
 A,85ea6843b516,configs/tabular.toml,"profile=repeat, history=none",logreg,Проверить линейную модель с выбранными признаками,0.63125329,19.74,Улучшение относительно A0
-B,85ea6843b516,configs/tabular.toml,"profile=repeat, history=none",catboost,Проверить бустинг с выбранными признаками,0.63923977,34.03,Опорный вариант для экспериментов с текстом и фото
+B,85ea6843b516,configs/tabular.toml,"profile=repeat, history=none",catboost,Проверить бустинг с выбранными признаками,0.63923977,34.03,Архивный вариант до исправления временных признаков
+A1,:/^Исправить временную утечку в признаках показов,configs/tabular.toml,"profile=repeat, history=none",logreg,Проверить качество после исправления временной утечки,0.63114544,21.39,Исправленный временной справочник
+B1,:/^Исправить временную утечку в признаках показов,configs/tabular.toml,"profile=repeat, history=none",catboost,Проверить качество после исправления временной утечки,0.63864372,23.20,Исправленный справочник и явный one-hot; опора для текста и фото
