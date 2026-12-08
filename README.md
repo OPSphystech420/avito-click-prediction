@@ -18,7 +18,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Скачайте [данные проекта с Google Диска](https://drive.google.com/drive/folders/1ZOZAhZCNpSrx6udru901KlXPEgcYKvbC). Поместите файлы в локальную папку `data/`. Если данные уже скачаны, укажите в переменной `AVITO_DATA_DIR` путь к папке с `train.parquet`. Команды проекта запускаем из корня репозитория.
+Поместите файлы датасета в локальную папку `data/`. Если данные уже скачаны, укажите в переменной `AVITO_DATA_DIR` путь к папке с `train.parquet`. Команды проекта запускаем из корня репозитория.
 
 ## Совместная работа
 
