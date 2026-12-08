@@ -7,3 +7,14 @@ A,85ea6843b516,configs/tabular.toml,"profile=repeat, history=none",logreg,Про
 B,85ea6843b516,configs/tabular.toml,"profile=repeat, history=none",catboost,Проверить бустинг с выбранными признаками,0.63923977,34.03,Архивный вариант до исправления временных признаков
 A1,:/^Исправить временную утечку в признаках показов,configs/tabular.toml,"profile=repeat, history=none",logreg,Проверить качество после исправления временной утечки,0.63114544,21.39,Исправленный временной справочник
 B1,:/^Исправить временную утечку в признаках показов,configs/tabular.toml,"profile=repeat, history=none",catboost,Проверить качество после исправления временной утечки,0.63864372,23.20,Исправленный справочник и явный one-hot; опора для текста и фото
+B2,2cde7a8,configs/tabular.toml,"profile=repeat, history=none",catboost,Повторить исправленный контроль Айдара,0.63864372,15.38,ROC-AUC совпал с B1
+C,2cde7a8,configs/tabular.toml,"profile=repeat, history=text",catboost,Проверить вклад среднего сходства по тексту,0.63923409,47.54,"+0,00059 к B2. Парный интервал включает ноль"
+D,2cde7a8,configs/tabular.toml,"profile=repeat, history=text-image",catboost,Проверить вклад среднего сходства по фото,0.63939418,47.77,"+0,00016 к C. Парный интервал включает ноль"
+E,:/^Проект: итоговая модель,configs/tabular.toml,"profile=stream, history=text-image",catboost,Проверить вклад показов из предыдущих минут,0.65523916,57.41,"+0,01584 к D при 175 деревьях"
+F,:/^Проект: итоговая модель,configs/tabular.toml,"profile=affinity, history=text-image",catboost,Проверить сходство с недавними показами и расширенные счетчики,0.65722296,55.05,Лучшая отдельная модель
+G,:/^Проект: итоговая модель,configs/tabular.toml,"profile=catalog, history=text-image",catboost,Добавить координаты PCA объявления,0.65664140,75.27,"Качество близко к F, прогнозы полезны для ансамбля"
+H,:/^Проект: итоговая модель,configs/tabular.toml,"mean(affinity, catalog), history=text-image",catboost ensemble,Проверить среднее двух прогнозов,0.65773196,,Выбран для выгрузки test
+I,:/^Проект: новые признаки,experiments/auc70/recorded/selection.json,Окна показов и эмбеддинги,CatBoost LightGBM MLP,Сравнить ансамбль на двух временных срезах train,0.65934624,,Веса выбраны внутри train
+J,:/^Проект: новые признаки,experiments/auc70/recorded/feed-selection.json,Порядок прошлых запросов,CatBoost LightGBM MLP,Проверить признаки глубины сессии,0.65984055,,"+0,00049 к I"
+K,:/^Проект: новые признаки,experiments/auc70/recorded/cold-selection.json,Совместные просмотры и относительная цена,LightGBM MLP + J,Улучшить прогноз для новых устройств,0.66088964,,"+0,00105 к J. ROC-AUC новых устройств 0,63185"
+L,:/^Проект: проверка моделей,experiments/auc70/recorded/next-selection.json,Частота показов у похожей аудитории и перемножение признаков,Две MLP + K,Проверить вклад новых моделей в ансамбль,0.66118576,,"+0,00030 к K. ROC-AUC новых устройств 0,63212"
