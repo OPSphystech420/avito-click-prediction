@@ -7,3 +7,6 @@ A,85ea6843b516,configs/tabular.toml,"profile=repeat, history=none",logreg,Про
 B,85ea6843b516,configs/tabular.toml,"profile=repeat, history=none",catboost,Проверить бустинг с выбранными признаками,0.63923977,34.03,Архивный вариант до исправления временных признаков
 A1,:/^Исправить временную утечку в признаках показов,configs/tabular.toml,"profile=repeat, history=none",logreg,Проверить качество после исправления временной утечки,0.63114544,21.39,Исправленный временной справочник
 B1,:/^Исправить временную утечку в признаках показов,configs/tabular.toml,"profile=repeat, history=none",catboost,Проверить качество после исправления временной утечки,0.63864372,23.20,Исправленный справочник и явный one-hot; опора для текста и фото
+B2,2cde7a8,configs/tabular.toml,"profile=repeat, history=none",catboost,Повторить исправленный контроль Айдара,0.63864372,15.38,ROC-AUC совпал с B1
+C,2cde7a8,configs/tabular.toml,"profile=repeat, history=text",catboost,Проверить вклад среднего сходства по тексту,0.63923409,47.54,"+0,00059 к B2. Парный интервал включает ноль"
+D,2cde7a8,configs/tabular.toml,"profile=repeat, history=text-image",catboost,Проверить вклад среднего сходства по фото,0.63939418,47.77,"+0,00016 к C. Парный интервал включает ноль"

@@ -76,7 +76,7 @@ python -m src.tabular train --model catboost --history text-image
 python -m src.tabular evaluate --model catboost --history text-image
 ```
 
-Для `text` нужен столбец `hist_text_cos_mean`, для `text-image` нужны он и `hist_image_cos_mean`. Строки связываются по `row_id`; пропуск сходства допустим. Обучение и оценка выводят ошибку при расхождении наборов ключей.
+Сначала рассчитайте признаки через `python -m src.history_features --split train` и `python -m src.history_features --split val`. Для `text` нужен столбец `hist_text_cos_mean`, для `text-image` нужны оба сходства. Соединяем таблицы по `row_id`. Пропуски допустимы, потерянные или лишние ключи вызывают ошибку. [EDA истории](notebooks/02_history_eda.ipynb) · [ROC-AUC и покрытие B/C/D](reports/history.md).
 
 ## Что согласовано для экспериментов
 
