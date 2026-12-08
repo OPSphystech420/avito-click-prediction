@@ -1,0 +1,308 @@
+{
+  "created_utc": "2026-12-08T20:01:44.862534+00:00",
+  "source_commit": "8bb657d6b02c78da27e598f7d25812296cb42176",
+  "source_and_config_match_original_H_commit": true,
+  "python": "3.12.14",
+  "platform": "macOS-15.6.1-arm64-arm-64bit",
+  "hardware": "Apple M3 Pro, 36 GiB RAM",
+  "environment": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "pyarrow": "26.0.1",
+    "scikit-learn": "1.7.2",
+    "joblib": "1.6.0",
+    "catboost": "1.2.8",
+    "filelock": "3.20.3"
+  },
+  "seed": 42,
+  "thread_count": 4,
+  "blend_weights": {
+    "affinity": 0.5,
+    "catalog": 0.5
+  },
+  "train_rows": 1072537,
+  "validation": {
+    "rows": 200000,
+    "clicks": 19229,
+    "roc_auc": 0.6579235298221819,
+    "source_order_matches": true,
+    "reported_roc_auc": 0.65773196,
+    "roc_auc_delta": 0.0001915698221819362,
+    "roc_auc_tolerance": 1e-06,
+    "matches_reported_auc": false
+  },
+  "submission": {
+    "rows": 200000,
+    "unique_row_ids": 200000,
+    "expected_rows": 200000,
+    "test_source_rows": 200000,
+    "header": [
+      "row_id",
+      "click_probability"
+    ],
+    "exact_sample_id_order": true,
+    "finite_probabilities": true,
+    "probability_min": 0.002534782698676955,
+    "probability_max": 0.8335949518058572
+  },
+  "files": [
+    {
+      "path": "artifacts/affinity/catboost-text-image/model.joblib",
+      "bytes": 85097143,
+      "sha256": "9bf70acc9c86cf212a8a407a44122bea3f8cb9882c7e8f3ed793fad2b8058760"
+    },
+    {
+      "path": "artifacts/catalog/catboost-text-image/model.joblib",
+      "bytes": 85319815,
+      "sha256": "5282d6d2943157747db1d0dec2c1e19b01982a7c1adf8f501b7b5c3809a68847"
+    },
+    {
+      "path": "artifacts/ensemble/submission.csv",
+      "bytes": 10586119,
+      "sha256": "f8ab299c04729acb1a543a2ee9ce4f9f12dd88fd5dee0138e8654294fec74196"
+    }
+  ],
+  "models": {
+    "affinity": {
+      "saved_model": {
+        "bytes": 85097143,
+        "sha256": "9bf70acc9c86cf212a8a407a44122bea3f8cb9882c7e8f3ed793fad2b8058760",
+        "profile": "affinity",
+        "history": "text-image",
+        "train_rows": 1072537,
+        "iterations": 375,
+        "tree_count": 375,
+        "estimator_class": "CatBoostClassifier",
+        "seed": 42,
+        "feature_count": 96,
+        "projection_modalities": []
+      },
+      "metrics": {
+        "rows": 200000,
+        "clicks": 19229,
+        "slices": [
+          {
+            "field": "category",
+            "value": "bags",
+            "rows": 56290,
+            "clicks": 6125,
+            "roc_auc": 0.6615522132066222
+          },
+          {
+            "field": "category",
+            "value": "chairs",
+            "rows": 31404,
+            "clicks": 2395,
+            "roc_auc": 0.6298455860397799
+          },
+          {
+            "field": "category",
+            "value": "lighting",
+            "rows": 24498,
+            "clicks": 1965,
+            "roc_auc": 0.6435585173410917
+          },
+          {
+            "field": "category",
+            "value": "sneakers",
+            "rows": 87808,
+            "clicks": 8744,
+            "roc_auc": 0.6542110474748056
+          },
+          {
+            "field": "has_history",
+            "value": "False",
+            "rows": 129373,
+            "clicks": 10727,
+            "roc_auc": 0.6315500084817847
+          },
+          {
+            "field": "has_history",
+            "value": "True",
+            "rows": 70627,
+            "clicks": 8502,
+            "roc_auc": 0.6689903968624733
+          },
+          {
+            "field": "known_item",
+            "value": "False",
+            "rows": 8905,
+            "clicks": 1040,
+            "roc_auc": 0.6291727590591227
+          },
+          {
+            "field": "known_item",
+            "value": "True",
+            "rows": 191095,
+            "clicks": 18189,
+            "roc_auc": 0.6579795364918165
+          }
+        ],
+        "roc_auc": 0.6572229616165396,
+        "average_precision": 0.18275061014751903,
+        "log_loss": 0.30127184464962836,
+        "brier": 0.08389082294647926,
+        "train_rows": 1072537,
+        "fit_seconds": 56.1552968750475,
+        "prep_seconds": 18.93935295799747,
+        "predict_seconds": 0.929797290940769
+      }
+    },
+    "catalog": {
+      "saved_model": {
+        "bytes": 85319815,
+        "sha256": "5282d6d2943157747db1d0dec2c1e19b01982a7c1adf8f501b7b5c3809a68847",
+        "profile": "catalog",
+        "history": "text-image",
+        "train_rows": 1072537,
+        "iterations": 500,
+        "tree_count": 500,
+        "estimator_class": "CatBoostClassifier",
+        "seed": 42,
+        "feature_count": 136,
+        "projection_modalities": [
+          "image",
+          "text"
+        ]
+      },
+      "metrics": {
+        "rows": 200000,
+        "clicks": 19229,
+        "slices": [
+          {
+            "field": "category",
+            "value": "bags",
+            "rows": 56290,
+            "clicks": 6125,
+            "roc_auc": 0.6610232355675251
+          },
+          {
+            "field": "category",
+            "value": "chairs",
+            "rows": 31404,
+            "clicks": 2395,
+            "roc_auc": 0.6277655966102522
+          },
+          {
+            "field": "category",
+            "value": "lighting",
+            "rows": 24498,
+            "clicks": 1965,
+            "roc_auc": 0.6469312918378463
+          },
+          {
+            "field": "category",
+            "value": "sneakers",
+            "rows": 87808,
+            "clicks": 8744,
+            "roc_auc": 0.6537225408910511
+          },
+          {
+            "field": "has_history",
+            "value": "False",
+            "rows": 129373,
+            "clicks": 10727,
+            "roc_auc": 0.6308254153601422
+          },
+          {
+            "field": "has_history",
+            "value": "True",
+            "rows": 70627,
+            "clicks": 8502,
+            "roc_auc": 0.6694137016878974
+          },
+          {
+            "field": "known_item",
+            "value": "False",
+            "rows": 8905,
+            "clicks": 1040,
+            "roc_auc": 0.6293388429752067
+          },
+          {
+            "field": "known_item",
+            "value": "True",
+            "rows": 191095,
+            "clicks": 18189,
+            "roc_auc": 0.6576714444622132
+          }
+        ],
+        "roc_auc": 0.656942985136519,
+        "average_precision": 0.18236442442880696,
+        "log_loss": 0.3013219475915047,
+        "brier": 0.08390104783229643,
+        "train_rows": 1072537,
+        "fit_seconds": 77.64791066606995,
+        "prep_seconds": 19.79069608298596,
+        "predict_seconds": 1.0064225420355797
+      }
+    }
+  },
+  "stages": [
+    {
+      "stage": "split_check",
+      "seconds": 2.4240033749956638,
+      "exit_code": 0
+    },
+    {
+      "stage": "history_val",
+      "seconds": 2.7455628330353647,
+      "exit_code": 0
+    },
+    {
+      "stage": "history_test",
+      "seconds": 2.7742967499652877,
+      "exit_code": 0
+    },
+    {
+      "stage": "history_train",
+      "seconds": 5.406098084058613,
+      "exit_code": 0
+    },
+    {
+      "stage": "affinity_train",
+      "seconds": 82.54683791601565,
+      "exit_code": 0
+    },
+    {
+      "stage": "affinity_evaluate",
+      "seconds": 14.382950624916703,
+      "exit_code": 0
+    },
+    {
+      "stage": "catalog_train",
+      "seconds": 104.96378279197961,
+      "exit_code": 0
+    },
+    {
+      "stage": "affinity_predict",
+      "seconds": 14.970721249934286,
+      "exit_code": 0
+    },
+    {
+      "stage": "catalog_evaluate",
+      "seconds": 12.333976708934642,
+      "exit_code": 0
+    },
+    {
+      "stage": "catalog_predict",
+      "seconds": 12.8728632919956,
+      "exit_code": 0
+    },
+    {
+      "stage": "blend_val",
+      "seconds": 3.911822707974352,
+      "exit_code": 0
+    },
+    {
+      "stage": "blend_test",
+      "seconds": 3.818131500040181,
+      "exit_code": 0
+    },
+    {
+      "stage": "verification",
+      "seconds": 4.271595583995804,
+      "exit_code": 0
+    }
+  ],
+  "note": "Independent reproduction using the unchanged final H code and config. Affinity AUC matches the archived result to 8 decimals; catalog/PCA and ensemble differ slightly. The cause of the numerical difference from the archived run is not established without the original trained artifacts. No validation-driven parameter changes were made."
+}
