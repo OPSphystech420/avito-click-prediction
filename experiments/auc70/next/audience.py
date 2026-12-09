@@ -10,7 +10,7 @@ import pandas as pd
 from feed.feed_position import earlier_rows
 from prepare import ROOT
 from src.past import absolute_minute
-from src.stream_features import read_stream
+from src.stream_features import SPLITS, read_stream
 
 
 WINDOWS = (30, 180, 360)
@@ -54,14 +54,14 @@ def audience_features(keys, activity):
 def inputs(split):
     data = Path(os.environ.get("AVITO_DATA_DIR", "data"))
     keys, ids = read_stream(data, split)
-    names = ("train", "val") if split == "val" else ("train",)
+    names = SPLITS[:SPLITS.index(split) + 1]
     activity = pd.concat([pd.read_parquet(ROOT / f"base-{name}.parquet", columns=CONTEXT) for name in names])
     return keys, ids, activity
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("train", "val"), required=True)
+    parser.add_argument("--split", choices=SPLITS, required=True)
     parser.add_argument("--check-prefix", action="store_true")
     args = parser.parse_args()
     keys, ids, activity = inputs(args.split)

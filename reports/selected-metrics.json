@@ -1,0 +1,112 @@
+{
+  "upstream": {
+    "roc_auc": 0.6579235298221819,
+    "ap": 0.1833948112282618,
+    "log_loss": 0.3011325267494602,
+    "brier": 0.08385846915244428,
+    "slices": {
+      "new_device": {
+        "rows": 103505,
+        "roc_auc": 0.6281190298774219
+      },
+      "no_history_no_shows": {
+        "rows": 67769,
+        "roc_auc": 0.598134704266207
+      },
+      "known_without_repeat": {
+        "rows": 72587,
+        "roc_auc": 0.6640120733015723
+      },
+      "known_with_repeat": {
+        "rows": 23908,
+        "roc_auc": 0.7203900207605882
+      }
+    }
+  },
+  "fork": {
+    "roc_auc": 0.6614121516754263,
+    "ap": 0.18611369284445223,
+    "log_loss": 0.30048510989629634,
+    "brier": 0.08376159970320604,
+    "slices": {
+      "new_device": {
+        "rows": 103505,
+        "roc_auc": 0.6323213356418844
+      },
+      "no_history_no_shows": {
+        "rows": 67769,
+        "roc_auc": 0.6015374670070848
+      },
+      "known_without_repeat": {
+        "rows": 72587,
+        "roc_auc": 0.66724675373292
+      },
+      "known_with_repeat": {
+        "rows": 23908,
+        "roc_auc": 0.725800478157574
+      }
+    }
+  },
+  "score_deciles": [
+    {
+      "decile": 0,
+      "rows": 20000,
+      "mean_prediction": 0.028498290769641818,
+      "observed_ctr": 0.02535
+    },
+    {
+      "decile": 1,
+      "rows": 20000,
+      "mean_prediction": 0.05173753413628238,
+      "observed_ctr": 0.04715
+    },
+    {
+      "decile": 2,
+      "rows": 20000,
+      "mean_prediction": 0.06353098325572538,
+      "observed_ctr": 0.0634
+    },
+    {
+      "decile": 3,
+      "rows": 20000,
+      "mean_prediction": 0.07266347385089433,
+      "observed_ctr": 0.07155
+    },
+    {
+      "decile": 4,
+      "rows": 20000,
+      "mean_prediction": 0.08088031055082062,
+      "observed_ctr": 0.0824
+    },
+    {
+      "decile": 5,
+      "rows": 20000,
+      "mean_prediction": 0.090198367610218,
+      "observed_ctr": 0.0913
+    },
+    {
+      "decile": 6,
+      "rows": 20000,
+      "mean_prediction": 0.10256056142968448,
+      "observed_ctr": 0.10565
+    },
+    {
+      "decile": 7,
+      "rows": 20000,
+      "mean_prediction": 0.11796776785022614,
+      "observed_ctr": 0.12065
+    },
+    {
+      "decile": 8,
+      "rows": 20000,
+      "mean_prediction": 0.1395753520552309,
+      "observed_ctr": 0.13995
+    },
+    {
+      "decile": 9,
+      "rows": 20000,
+      "mean_prediction": 0.20381401925539658,
+      "observed_ctr": 0.21405
+    }
+  ]
+}

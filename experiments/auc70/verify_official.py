@@ -47,29 +47,38 @@ def check_tree(component, plan):
         same("catboost-base-{cut}-375", model.predict_proba(val)[:, 1], labels.index)
 
 
+def network_prediction(name, table, context, sequences, device, weights=ROOT):
+    import torch
+
+    from sequence_net import CandidateScorer, score
+
+    prep = joblib.load(weights / f"{name}-pre.joblib")
+    numeric, cat = neural_arrays(table, context, prep["config"]["categorical"], prep["numeric"], prep["vocab"])
+    content = "catalog-raw.npy" if prep["content"] == "raw" else "catalog.npy"
+    catalog = torch.as_tensor(np.load(ROOT / content), device=device)
+    model = CandidateScorer(numeric.shape[1], [len(v) + 1 for v in prep["vocab"]], catalog.shape[1],
+                            prep["variant"], prep["use_ids"], prep.get("item_effects", False)).to(device)
+    arrays = (torch.as_tensor(numeric, device=device), torch.as_tensor(cat, device=device), *sequences)
+    snapshots = []
+    for epoch in (3, 4, 6):
+        state = torch.load(weights / f"{name}-{epoch}.pt", map_location="cpu", weights_only=True)
+        model.load_state_dict(state)
+        snapshots.append(score(model, arrays, catalog, 4096))
+    return np.mean(snapshots, axis=0)
+
+
 def check_networks(plan, features):
     import torch
 
-    from sequence_net import CandidateScorer, load_sequences, score
+    from sequence_net import load_sequences
 
-    _, _, _, _, val, labels, ctx, rows, config = datasets("official", features)
+    _, _, _, _, val, labels, ctx, rows, _ = datasets("official", features)
     device = "mps" if torch.backends.mps.is_available() else "cpu"
     torch.set_num_threads(4)
-    val_sequences=load_sequences("val",rows,device)
+    val_sequences = load_sequences("val", rows, device)
     for tag in plan["networks"]:
-        name=tag.format(cut="official")
-        prep=joblib.load(ROOT / f"{name}-pre.joblib")
-        numeric,cat=neural_arrays(val,ctx,config["categorical"],prep["numeric"],prep["vocab"])
-        content="catalog-raw.npy" if prep["content"]=="raw" else "catalog.npy"
-        catalog=torch.as_tensor(np.load(ROOT/content),device=device)
-        model=CandidateScorer(numeric.shape[1],[len(v)+1 for v in prep["vocab"]],catalog.shape[1],
-                              prep["variant"],prep["use_ids"],prep.get("item_effects", False)).to(device)
-        arrays=(torch.as_tensor(numeric,device=device),torch.as_tensor(cat,device=device),*val_sequences)
-        snapshots=[]
-        for epoch in (3,4,6):
-            model.load_state_dict(torch.load(ROOT / f"{name}-{epoch}.pt",map_location="cpu",weights_only=True))
-            snapshots.append(score(model,arrays,catalog,4096))
-        same(tag,np.mean(snapshots,axis=0),labels.index)
+        observed = network_prediction(tag.format(cut="official"), val, ctx, val_sequences, device)
+        same(tag, observed, labels.index)
 
 
 def main():

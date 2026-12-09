@@ -11,6 +11,7 @@ from neighbors import inputs
 from prepare import ROOT
 from src.history_features import BATCH_SIZE
 from src.past import absolute_minute
+from src.stream_features import SPLITS
 
 
 NAMES = ("log_alternatives", "best_cosine", "price_delta", "cheaper_share", "mean_log_age",
@@ -68,7 +69,7 @@ def compare(keys, ids, item_ids, modalities):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("train", "val"), required=True)
+    parser.add_argument("--split", choices=SPLITS, required=True)
     args = parser.parse_args()
     keys, ids, item_ids, _, modalities = inputs(args.split)
     values = compare(keys, ids, item_ids, modalities)

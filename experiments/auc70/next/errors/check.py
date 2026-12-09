@@ -13,6 +13,7 @@ from neighbors import features, inputs
 from prepare import ROOT
 from slices import calibration_ceiling, loss_matrix
 from src.past import absolute_minute
+from src.stream_features import SPLITS
 
 
 def small_roc():
@@ -60,7 +61,7 @@ def check_features(split):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("train", "val"), required=True)
+    parser.add_argument("--split", choices=SPLITS, required=True)
     split = parser.parse_args().split
     small_roc()
     check_features(split)

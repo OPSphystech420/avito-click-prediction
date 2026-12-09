@@ -1,0 +1,59 @@
+{
+  "checked_date": "2026-12-09",
+  "upstream_main": "0781c4838a2c2d2c5ea7e54bdfb03265cc88df68",
+  "python": "3.12.13",
+  "platform": "macOS-26.7.3-arm64-arm-64bit",
+  "hardware": "Apple M4 Max, 64 GiB",
+  "threads": {
+    "OMP_NUM_THREADS": 4,
+    "OPENBLAS_NUM_THREADS": 1
+  },
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scikit-learn": "1.7.2",
+    "scipy": "1.18.1",
+    "pyarrow": "26.0.1",
+    "torch": "2.15.0",
+    "catboost": "1.2.8",
+    "lightgbm": "4.6.0",
+    "joblib": "1.6.0",
+    "filelock": "3.20.3"
+  },
+  "input_sha256": {
+    "train.parquet": "b3b197c5b1b585cb059c923f3a027bcb9ba083b2045e080fa69567d5d84917d0",
+    "val.parquet": "3865a843241747529c08a7732c3f772b8b4f321026dcbd008da1701620a4cade",
+    "test.parquet": "a841cd004c037337149ee7170396d6430cded811ec62230bb20c1f8a766493c0",
+    "item_embeddings.parquet": "c3a6e7af054363d18b316a19e95a37cd4eb37a619b0923771e6bbc32e0d207e0",
+    "sample_submission.csv": "7d4aade00a2c0b96628c4df4d376a996ca0e06a5307950162d8ad0967804ddad"
+  },
+  "published_weights_val": {
+    "prep_seconds": 8.300412446260452e-08,
+    "score_seconds": 9.262821209005779,
+    "roc_auc": 0.6614121516754263,
+    "average_precision": 0.18611369284445223,
+    "log_loss": 0.30048510989629634,
+    "brier": 0.08376159970320604,
+    "rows": 200000
+  },
+  "refit_val": {
+    "prep_seconds": 164.16446387500037,
+    "fit_seconds": 240.29430741700344,
+    "score_seconds": 8.61197045800509,
+    "roc_auc": 0.6614121545522587,
+    "average_precision": 0.18611368926693747,
+    "log_loss": 0.3004851099149442,
+    "brier": 0.08376159969507549,
+    "rows": 200000
+  },
+  "refit_max_prediction_delta": 1.5832483768463135e-07,
+  "test": {
+    "prep_seconds": 79.5789482499822,
+    "score_seconds": 8.493766875006258,
+    "rows": 200000
+  },
+  "submission_sha256": "e3a41723115ec7a83a7bb336dc0e3acf7fb0dfdb344d59c0222f83dda7ad9dfc",
+  "test_row_order_equals_template": true,
+  "real_test_temporal_prefix_probes": 5,
+  "unit_tests_passed": 16
+}

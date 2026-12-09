@@ -11,6 +11,7 @@ import pyarrow.parquet as pq
 
 from prepare import ROOT
 from src.history_features import BATCH_SIZE, history_indices, load_embeddings
+from src.stream_features import SPLITS
 
 
 ATTRIBUTES = ("brand", "color", "size", "shoe_size", "material", "product_kind",
@@ -118,7 +119,7 @@ def profile_features(batch, index, modalities, catalog):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("train", "val"), required=True)
+    parser.add_argument("--split", choices=SPLITS, required=True)
     args = parser.parse_args()
     split = args.split
     data = Path(os.environ.get("AVITO_DATA_DIR", "data"))

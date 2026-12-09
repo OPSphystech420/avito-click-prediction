@@ -7,6 +7,7 @@ import pandas as pd
 
 from prepare import ROOT
 from src.history_features import BATCH_SIZE
+from src.stream_features import SPLITS
 
 
 def summarize(ids, visits, recent, age, in_session):
@@ -42,7 +43,7 @@ def summarize(ids, visits, recent, age, in_session):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split",choices=("train","val"),required=True)
+    parser.add_argument("--split", choices=SPLITS, required=True)
     args=parser.parse_args()
     x=pd.read_parquet(ROOT / f"windows-{args.split}.parquet")
     with np.load(ROOT / f"sequences-{args.split}.npz") as f:

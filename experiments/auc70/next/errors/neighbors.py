@@ -11,7 +11,7 @@ import torch
 from prepare import ROOT
 from src.history_features import load_embeddings
 from src.past import absolute_minute
-from src.stream_features import read_stream
+from src.stream_features import SPLITS, read_stream
 
 
 BLOCK = 360
@@ -137,7 +137,7 @@ def inputs(split):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("train", "val"), required=True)
+    parser.add_argument("--split", choices=SPLITS, required=True)
     args = parser.parse_args()
     values = features(*inputs(args.split), "mps" if torch.backends.mps.is_available() else "cpu")
     for base, output in (("cold_market_tree", "errors_neighbors"), ("cold_market", "errors_neighbors_net")):

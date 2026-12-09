@@ -11,6 +11,8 @@ artifacts/
 val_predictions.csv
 sample_submission.csv
 submission.csv
+!/models/auc70/*.joblib
+!/models/auc70/submission.csv
 /задание_и_данные/
 /учебные материалы/
 /моя_часть_проекта/

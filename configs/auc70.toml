@@ -1,0 +1,62 @@
+[[component]]
+kind = "catboost"
+features = "base"
+name = "catboost-base-official"
+weight = 0.09375
+fit = ["boost.py", "--model", "catboost", "--features", "base", "--iterations", "375"]
+
+[[component]]
+kind = "lightgbm"
+features = "feed_stage"
+name = "lightgbm-feed_stage-official"
+weight = 0.09375
+fit = ["boost.py", "--model", "lightgbm", "--features", "feed_stage", "--iterations", "125"]
+
+[[component]]
+kind = "lightgbm"
+features = "errors_both"
+name = "errors-both-all-official"
+weight = 0.1875
+fit = ["next/errors/fit.py", "--features", "both"]
+
+[[component]]
+kind = "network"
+features = "feed_windows"
+name = "net-current-feed_windows-official-s42"
+weight = 0.0625
+fit = ["sequence_net.py", "--features", "feed_windows", "--variant", "current"]
+
+[[component]]
+kind = "network"
+features = "feed_windows"
+name = "net-current-feed_windows-official-s84"
+weight = 0.0625
+fit = ["sequence_net.py", "--features", "feed_windows", "--variant", "current", "--seed", "84"]
+
+[[component]]
+kind = "network"
+features = "feed_windows"
+name = "net-current-feed_windows-official-s42-raw"
+weight = 0.0625
+fit = ["sequence_net.py", "--features", "feed_windows", "--variant", "current", "--content", "raw"]
+
+[[component]]
+kind = "network"
+features = "errors_both_net"
+name = "net-current-errors_both_net-official-s42"
+weight = 0.1875
+fit = ["sequence_net.py", "--features", "errors_both_net", "--variant", "current"]
+
+[[component]]
+kind = "network"
+features = "cold_market"
+name = "net-cross-cold_market-official-s42"
+weight = 0.125
+fit = ["sequence_net.py", "--features", "cold_market", "--variant", "cross"]
+
+[[component]]
+kind = "network"
+features = "audience"
+name = "net-cross-audience-official-s42-raw"
+weight = 0.125
+fit = ["sequence_net.py", "--features", "audience", "--variant", "cross", "--content", "raw"]

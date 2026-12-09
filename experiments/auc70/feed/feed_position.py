@@ -9,7 +9,7 @@ import pandas as pd
 
 from prepare import ROOT
 from src.past import absolute_minute
-from src.stream_features import read_stream
+from src.stream_features import SPLITS, read_stream
 
 
 LOOKBACK = 360
@@ -109,7 +109,7 @@ def feed_features(keys):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("train", "val"), required=True)
+    parser.add_argument("--split", choices=SPLITS, required=True)
     split = parser.parse_args().split
     data = Path(os.environ.get("AVITO_DATA_DIR", "data"))
     keys, ids = read_stream(data, split)

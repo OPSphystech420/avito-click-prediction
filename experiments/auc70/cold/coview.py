@@ -9,6 +9,7 @@ from history_profile import maximum, mean
 from prepare import ROOT
 from src.history_features import BATCH_SIZE
 from src.past import absolute_minute
+from src.stream_features import SPLITS
 
 
 def before(events, key, time, stride):
@@ -85,18 +86,12 @@ def load(split):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("train", "val"), required=True)
+    parser.add_argument("--split", choices=SPLITS, required=True)
     split = parser.parse_args().split
-    keys, item, history = load("train")
-    ids = keys.index
-    if split == "val":
-        more_keys, more_item, more_history = load("val")
-        keys = pd.concat([keys, more_keys])
-        item = np.concatenate([item, more_item])
-        history = np.concatenate([history, more_history])
-        ids = more_keys.index
+    keys, items, histories = zip(*(load(name) for name in SPLITS[:SPLITS.index(split) + 1]))
+    ids = keys[-1].index
     width = np.load(ROOT / "catalog.npy", mmap_mode="r").shape[0]
-    result = coview_features(keys, item, history, width).loc[ids]
+    result = coview_features(pd.concat(keys), np.concatenate(items), np.concatenate(histories), width).loc[ids]
     for base, output in (("cold_history_tree", "cold_graph_tree"), ("cold_profile", "cold_graph")):
         frame = pd.read_parquet(ROOT / f"{base}-{split}.parquet")
         assert ids.equals(frame.index)

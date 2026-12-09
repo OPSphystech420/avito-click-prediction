@@ -5,6 +5,7 @@ import os
 import tomllib
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
@@ -12,7 +13,7 @@ import pyarrow.parquet as pq
 from src.content import fit_projection
 from src.history_features import BATCH_SIZE, history_indices, load_embeddings
 from src.past import absolute_minute
-from src.stream_features import read_stream
+from src.stream_features import SPLITS, read_stream
 from src.tabular import HISTORY, augment, indexed, load_split, model_config
 
 SOURCE = Path(__file__).resolve().parent
@@ -72,8 +73,9 @@ def recent_sequences(keys, ids, item_ids):
     return seq, age, same_session
 
 
-def catalog(mods):
-    projection = fit_projection(mods, 64, 42)
+def catalog(mods, projection=None):
+    if projection is None:
+        projection = fit_projection(mods, 64, 42)
     coords = []
     for name, (vectors, valid) in mods.items():
         model = projection[name]
@@ -136,12 +138,15 @@ def window_features(x, keys, ids):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("train", "val"), required=True)
+    parser.add_argument("--split", choices=SPLITS, required=True)
+    parser.add_argument("--features-only", action="store_true")
+    parser.add_argument("--catalog-projection", type=Path)
     args = parser.parse_args()
     data = Path(os.environ.get("AVITO_DATA_DIR", "data"))
     ROOT.mkdir(parents=True, exist_ok=True)
     config = model_config(tomllib.loads(Path("configs/tabular.toml").read_text()), "affinity")
-    x, y = load_split(data, Path("artifacts/history"), args.split, config, HISTORY["text-image"])
+    x, y = load_split(data, Path("artifacts/history"), args.split, config, HISTORY["text-image"],
+                      read_target=not args.features_only)
     x, _ = augment(x, data, args.split, config)
     keys, ids = read_stream(data, args.split)
     assert ids.equals(x.index)
@@ -149,7 +154,8 @@ def main():
     raw_item = pq.read_table(data / "item_embeddings.parquet", columns=["item_id"])["item_id"].to_pandas()
     assert item_ids.equals(pd.Index(raw_item))
     if args.split == "train":
-        np.save(ROOT / "catalog.npy", catalog(mods))
+        projection = joblib.load(args.catalog_projection) if args.catalog_projection else None
+        np.save(ROOT / "catalog.npy", catalog(mods, projection))
         np.save(ROOT / "catalog-raw.npy", raw_catalog(mods))
     x.to_parquet(ROOT / f"base-{args.split}.parquet")
     window_features(x, keys, ids).to_parquet(ROOT / f"windows-{args.split}.parquet")
@@ -157,7 +163,8 @@ def main():
     current[["user_id", "item_id", "session_id", "request_id", "category", "day_index", "hour", "minute"]].to_parquet(
         ROOT / f"context-{args.split}.parquet"
     )
-    y.to_frame().to_parquet(ROOT / f"labels-{args.split}.parquet")
+    if y is not None:
+        y.to_frame().to_parquet(ROOT / f"labels-{args.split}.parquet")
     items = item_ids.get_indexer(current.item_id).astype(np.int32) + 1
     within = visit_sequences(data, args.split, item_ids)
     recent = recent_sequences(keys, ids, item_ids)

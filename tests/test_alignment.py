@@ -33,6 +33,12 @@ class HistoryAlignmentTest(unittest.TestCase):
         self.assertEqual(x.loc["a", "hist_text_cos_mean"], 0.8)
         self.assertTrue(pd.isna(x.loc["b", "hist_text_cos_mean"]))
 
+    def test_validation_features_can_be_read_without_labels(self):
+        self.rows.to_parquet(self.root / "val.parquet", index=False)
+        x, target = load_split(self.root, self.history, "val", self.config, [], read_target=False)
+        self.assertIsNone(target)
+        self.assertEqual(list(x.index), ["a", "b"])
+
     def test_rejects_replaced_or_repeated_row(self):
         for ids in (["a", "c"], ["a", "a"]):
             with self.subTest(ids=ids):
