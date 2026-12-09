@@ -21,7 +21,7 @@ def temporal_masks(keys, boundary):
     return earlier, later
 
 
-def datasets(cut, features):
+def datasets(cut, features, *, past=None):
     fit = pd.read_parquet(ROOT / "context-train.parquet")
     target = pd.read_parquet(ROOT / "labels-train.parquet")["clicked"]
     train = pd.read_parquet(ROOT / f"{features}-train.parquet")
@@ -42,6 +42,8 @@ def datasets(cut, features):
     assert set(fit.session_id).isdisjoint(ctx.session_id)
     assert set(fit.request_id).isdisjoint(ctx.request_id)
     config = model_config(tomllib.loads(Path("configs/tabular.toml").read_text()), "affinity")
+    if past is not None:
+        config["past"] = config["past"] | past
     train, encoder = prepare_fit(train, target, fit, config)
     val = append_stats(val, encoder.transform(ctx), config["profile"])
     return train, target, fit, train_rows, val, labels, ctx, val_rows, config

@@ -57,12 +57,13 @@ def indexed(frame):
     return frame.set_index("row_id")
 
 
-def load_split(data_dir, history_dir, split, config, history):
+def load_split(data_dir, history_dir, split, config, history, *, read_target=True):
     fields = config["categorical"] + config["numeric"]
+    with_target = read_target and split != "test"
     table = indexed(pd.read_parquet(
-        data_dir / f"{split}.parquet", columns=["row_id", "hour", *fields] + ([] if split == "test" else ["clicked"])
+        data_dir / f"{split}.parquet", columns=["row_id", "hour", *fields] + (["clicked"] if with_target else [])
     ))
-    target = table.pop("clicked") if split != "test" else None
+    target = table.pop("clicked") if with_target else None
     if target is not None and (target.isna().any() or set(target.unique()) != {0, 1}):
         raise ValueError(f"В {split} ожидались обе бинарные метки.")
     hour = table.pop("hour") * (2 * np.pi / 24)
@@ -113,7 +114,8 @@ def prepare_fit(table, target, keys, config):
         return table, None
     options = config["past"]
     encoder = PastRates(options["strength"], interactions=profile in interactions,
-                        recency={"recent": "event", "snapshot": "snapshot"}.get(profile))
+                        recency={"recent": "event", "snapshot": "snapshot"}.get(profile),
+                        lag_minutes=options.get("lag_minutes", 0), clicks=options.get("clicks", True))
     stats = encoder.fit_transform(keys, target, options["block_hours"])
     return append_stats(table, stats, config["profile"]), encoder
 

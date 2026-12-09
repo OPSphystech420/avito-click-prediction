@@ -12,6 +12,7 @@ from sklearn.metrics import roc_auc_score
 from torch import nn
 
 from experiment import datasets, save_result
+from next.transfer.shared_head import SharedHead
 from prepare import ROOT
 
 
@@ -48,6 +49,8 @@ class CandidateScorer(nn.Module):
                                   nn.Linear(128, 64), nn.SiLU(), nn.Dropout(.15), nn.Linear(64, 1))
         if variant == "cross":
             self.head = CrossHead(head_size)
+        elif variant == "multi":
+            self.head = SharedHead(head_size)
 
     def forward(self, dense, category, item, visits, visit_age, recent, recent_age, same_session, content):
         if self.training:
@@ -114,15 +117,20 @@ def load_sequences(split, rows, d):
 def score(model, arrays, catalog, size):
     model.eval()
     block = size * 2
+    predictions = []
     with torch.inference_mode():
-        return np.concatenate([model(*(x[i:i+block] for x in arrays), catalog).sigmoid().cpu().numpy()
-                               for i in range(0, len(arrays[0]), block)])
+        for i in range(0, len(arrays[0]), block):
+            probability = model(*(x[i:i + block] for x in arrays), catalog).sigmoid()
+            if probability.ndim == 2:
+                probability = probability.mean(dim=1)
+            predictions.append(probability.cpu().numpy())
+    return np.concatenate(predictions)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cut", choices=("24", "36", "official"), required=True)
-    parser.add_argument("--variant", choices=("current", "visits", "sequence", "cross"), required=True)
+    parser.add_argument("--variant", choices=("current", "visits", "sequence", "cross", "multi"), required=True)
     parser.add_argument("--features", choices=("base", "windows", "feed_windows",
                                                "cold_history", "cold_profile", "cold_graph", "cold_market",
                                                "collaborative", "audience", "errors_both_net"), default="windows")
@@ -183,13 +191,17 @@ def main():
             optimizer.zero_grad(set_to_none=True)
             logits = model(*(array[index] for array in input_arrays), catalog)
             clicked = y_tensor[index]
+            if logits.ndim == 2:
+                clicked = clicked[:, None].expand_as(logits)
             loss = loss_fn(logits, clicked)
             if row_weights is not None:
                 weight = row_weights[index]
+                if loss.ndim == 2:
+                    loss = loss.mean(1)
                 loss = (loss * weight).sum() / weight.sum()
             if args.rank:
-                shuffled = torch.roll(logits, 1)
-                pairs = clicked * (1 - torch.roll(clicked, 1))
+                shuffled = torch.roll(logits, 1, dims=0)
+                pairs = clicked * (1 - torch.roll(clicked, 1, dims=0))
                 rank_loss = (nn.functional.softplus(shuffled - logits) * pairs).sum() / pairs.sum().clamp_min(1)
                 loss = loss + .25 * rank_loss
             loss.backward()

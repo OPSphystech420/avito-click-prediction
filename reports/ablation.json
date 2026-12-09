@@ -1,0 +1,160 @@
+{
+  "pca": {
+    "24": {
+      "affinity": {
+        "model": "catboost",
+        "profile": "affinity",
+        "cutoff_hour": 24,
+        "history": "text-image",
+        "iterations": 375,
+        "train_rows": 527115,
+        "validation_rows": 545422,
+        "purged": 0,
+        "known_items_rows": 504286,
+        "auc": 0.6488705374257129,
+        "known_auc": 0.6493976846196367,
+        "new_auc": 0.6286725787663502,
+        "fit_seconds": 24.20468420899124
+      },
+      "catalog": {
+        "model": "catboost",
+        "profile": "catalog",
+        "cutoff_hour": 24,
+        "history": "text-image",
+        "iterations": 375,
+        "train_rows": 527115,
+        "validation_rows": 545422,
+        "purged": 0,
+        "known_items_rows": 504286,
+        "auc": 0.6497604779644073,
+        "known_auc": 0.6502735100834012,
+        "new_auc": 0.6302033750823168,
+        "fit_seconds": 25.88034779197187
+      }
+    },
+    "36": {
+      "affinity": {
+        "model": "catboost",
+        "profile": "affinity",
+        "cutoff_hour": 36,
+        "history": "text-image",
+        "iterations": 375,
+        "train_rows": 697804,
+        "validation_rows": 372475,
+        "purged": 2258,
+        "known_items_rows": 351324,
+        "auc": 0.6517495515704214,
+        "known_auc": 0.6519109469670185,
+        "new_auc": 0.6364985008509526,
+        "fit_seconds": 31.21312533400487
+      },
+      "catalog": {
+        "model": "catboost",
+        "profile": "catalog",
+        "cutoff_hour": 36,
+        "history": "text-image",
+        "iterations": 375,
+        "train_rows": 697804,
+        "validation_rows": 372475,
+        "purged": 2258,
+        "known_items_rows": 351324,
+        "auc": 0.6509281415563525,
+        "known_auc": 0.6509357661387518,
+        "new_auc": 0.6387920691663562,
+        "fit_seconds": 33.97518104102346
+      }
+    }
+  },
+  "sensitivity": {
+    "24": {
+      "lag180": {
+        "control": 0.6488705374257129,
+        "past": {
+          "lag_minutes": 180
+        },
+        "seconds": 25.213982540997677,
+        "roc_auc": 0.6438819634059373,
+        "ap": 0.16243403026163572,
+        "log_loss": 0.30111780280157346,
+        "rows": 545422,
+        "new_pair_auc": 0.6395444864757408,
+        "new_pairs": 513942,
+        "seen_pair_auc": 0.6832305556007172
+      },
+      "counts": {
+        "control": 0.6488705374257129,
+        "past": {
+          "clicks": false
+        },
+        "seconds": 24.497687416995177,
+        "roc_auc": 0.6344107277066147,
+        "ap": 0.1520024224221909,
+        "log_loss": 0.30301261192756995,
+        "rows": 545422,
+        "new_pair_auc": 0.631708995575765,
+        "new_pairs": 513942,
+        "seen_pair_auc": 0.6451272438047855
+      }
+    },
+    "36": {
+      "lag180": {
+        "control": 0.6517495515704214,
+        "past": {
+          "lag_minutes": 180
+        },
+        "seconds": 31.72413229101221,
+        "roc_auc": 0.6505323604231202,
+        "ap": 0.16828305372195662,
+        "log_loss": 0.3009940643151764,
+        "rows": 372475,
+        "new_pair_auc": 0.6453954293392828,
+        "new_pairs": 345039,
+        "seen_pair_auc": 0.6849384110271451
+      },
+      "counts": {
+        "control": 0.6517495515704214,
+        "past": {
+          "clicks": false
+        },
+        "seconds": 30.709446791996015,
+        "roc_auc": 0.6358809923692293,
+        "ap": 0.15339564753131102,
+        "log_loss": 0.3037734272967338,
+        "rows": 372475,
+        "new_pair_auc": 0.6316990305341367,
+        "new_pairs": 345039,
+        "seen_pair_auc": 0.6525174869023544
+      }
+    },
+    "official": {
+      "lag180": {
+        "control": 0.6569358881351761,
+        "past": {
+          "lag_minutes": 180
+        },
+        "seconds": 46.829487500013784,
+        "roc_auc": 0.655141663377721,
+        "ap": 0.17980364723196945,
+        "log_loss": 0.3017781301933474,
+        "rows": 200000,
+        "new_pair_auc": 0.6474538666550034,
+        "new_pairs": 180370,
+        "seen_pair_auc": 0.7014403574914907
+      },
+      "counts": {
+        "control": 0.6569358881351761,
+        "past": {
+          "clicks": false
+        },
+        "seconds": 44.19403266598238,
+        "roc_auc": 0.6324420392903142,
+        "ap": 0.15537856290416274,
+        "log_loss": 0.30608151621878216,
+        "rows": 200000,
+        "new_pair_auc": 0.6272955086539863,
+        "new_pairs": 180370,
+        "seen_pair_auc": 0.6514155595251386
+      }
+    }
+  }
+}

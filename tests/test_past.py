@@ -74,6 +74,26 @@ class PastRatesTest(unittest.TestCase):
         self.assertTrue((result.loc[1] == 0).all())
         pd.testing.assert_frame_equal(result.iloc[:1], encoder.transform(test_keys.iloc[:1]))
 
+    def test_delay_applies_to_clicks_only(self):
+        def encode(labels):
+            return PastRates(20, lag_minutes=90).fit_transform(self.keys, labels, 3)
+
+        full = encode(self.y)
+        changed = self.y.copy()
+        changed.loc["B"] = 0
+        columns = ["item_id_log_shows", "item_id_click_lift"]
+        pd.testing.assert_series_equal(full.loc["C", columns], encode(changed).loc["C", columns])
+        self.assertAlmostEqual(full.loc["C", "item_id_log_shows"], np.log1p(2))
+        self.assertNotEqual(full.loc["E", "user_id_click_lift"], encode(changed).loc["E", "user_id_click_lift"])
+
+    def test_counts_do_not_depend_on_labels(self):
+        def encode(labels):
+            return PastRates(20, clicks=False).fit_transform(self.keys, labels, 3)
+
+        counts = encode(self.y)
+        self.assertListEqual(list(counts), ["item_id_log_shows", "user_id_log_shows"])
+        pd.testing.assert_frame_equal(counts, encode(1 - self.y))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,7 +13,7 @@ from choose import CUTS, prediction
 from experiment import save_result
 from official import run
 from prepare import ROOT
-from slices import NO_SIGNAL, OUT, STATES, current_prediction, loss_matrix, split
+from next.errors.slices import NO_SIGNAL, OUT, STATES, current_prediction, loss_matrix, split
 
 
 WARM = STATES[-2]
@@ -57,6 +57,19 @@ def buckets(states):
 
 def measures(y, p, masks):
     return {key: roc_auc_score(y[mask], p[mask]) for key, mask in masks.items()}
+
+
+def chosen_prediction(cut, context, membership, groups):
+    if cut == "official":
+        from src.compare import probabilities
+
+        return probabilities(ROOT / "errors_val_predictions.csv", context.index)
+    plan = json.loads((OUT / "selection.json").read_text())
+    changes = plan["candidate"]["changes"]
+    base = current_prediction(cut, context, membership)
+    old = {name: prediction(name, cut, context.index) for name in (TREE, NET)}
+    new = {name: prediction(name, cut, context.index) for name, _ in changes}
+    return mix(base, new, old, buckets(groups["state"]), changes, plan["weight"])
 
 
 def select():
