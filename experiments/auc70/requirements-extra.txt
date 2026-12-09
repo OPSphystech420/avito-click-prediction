@@ -1,0 +1,4 @@
+-r requirements.txt
+tabicl==2.2.1
+tabpfn==10.3.0
+xgboost==3.4.1

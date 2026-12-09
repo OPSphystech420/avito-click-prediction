@@ -15,11 +15,12 @@ from prepare import ROOT
 CUTS = ("24", "36")
 
 
-def prediction(name, cut, rows):
+def prediction(name, cut, rows, *, allow_subset=False):
     p = pd.read_parquet(ROOT / (name.format(cut=cut) + ".parquet"))["click_probability"]
     if p.index.equals(rows) and rows.is_unique:
         return p.to_numpy(dtype=np.float64)
-    if len(p) != len(rows) or not p.index.is_unique or not rows.isin(p.index).all():
+    if ((not allow_subset and len(p) != len(rows)) or not p.index.is_unique
+            or not rows.is_unique or not rows.isin(p.index).all()):
         raise ValueError(f"Ключи {name} не совпадают со срезом {cut}")
     return p.loc[rows].to_numpy(dtype=np.float64)
 
