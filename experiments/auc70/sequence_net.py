@@ -125,7 +125,7 @@ def main():
     parser.add_argument("--variant", choices=("current", "visits", "sequence", "cross"), required=True)
     parser.add_argument("--features", choices=("base", "windows", "feed_windows",
                                                "cold_history", "cold_profile", "cold_graph", "cold_market",
-                                               "collaborative", "audience"), default="windows")
+                                               "collaborative", "audience", "errors_both_net"), default="windows")
     parser.add_argument("--content", choices=("pca", "raw"), default="pca")
     parser.add_argument("--epochs", type=int, default=6)
     parser.add_argument("--use-ids", action="store_true")

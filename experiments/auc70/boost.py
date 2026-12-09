@@ -13,6 +13,20 @@ from prepare import ROOT
 from src.tabular import build_model
 
 
+def fit_lightgbm(x, y, z, cats, iterations, sample_weight=None):
+    pre = ColumnTransformer([
+        ("cats", OneHotEncoder(handle_unknown="ignore", min_frequency=30), cats),
+        ("numeric", "passthrough", [col for col in x if col not in cats]),
+    ], sparse_threshold=1)
+    model = LGBMClassifier(n_estimators=iterations, learning_rate=.055, num_leaves=45,
+                           min_child_samples=140, reg_lambda=5, colsample_bytree=.85,
+                           subsample=.9, subsample_freq=1, n_jobs=4, random_state=42,
+                           deterministic=True, force_col_wise=True, verbosity=-1)
+    a, b = pre.fit_transform(x), pre.transform(z)
+    model.fit(a, y, sample_weight=sample_weight)
+    return model, pre, b
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cut", choices=("12", "24", "36", "official"), required=True)
@@ -33,17 +47,7 @@ def main():
         predictions = [(args.iterations, model.predict_proba(z)[:, 1])]
         bundle = model
     else:
-        cats = config["categorical"]
-        pre = ColumnTransformer([
-            ("cats", OneHotEncoder(handle_unknown="ignore", min_frequency=30), cats),
-            ("numeric", "passthrough", [col for col in x if col not in cats]),
-        ], sparse_threshold=1)
-        model = LGBMClassifier(n_estimators=args.iterations, learning_rate=.055, num_leaves=45,
-                               min_child_samples=140, reg_lambda=5, colsample_bytree=.85,
-                               subsample=.9, subsample_freq=1, n_jobs=4, random_state=42,
-                               deterministic=True, force_col_wise=True, verbosity=-1)
-        a, b = pre.fit_transform(x), pre.transform(z)
-        model.fit(a, y)
+        model, pre, b = fit_lightgbm(x, y, z, config["categorical"], args.iterations)
         steps = sorted({min(args.iterations, step) for step in (125, 250, args.iterations)})
         predictions = [(step, model.booster_.predict(b, num_iteration=step)) for step in steps]
         bundle = (model, pre)

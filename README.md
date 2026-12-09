@@ -6,12 +6,14 @@
 
 После сборки прогноза проверили признаки прошлых запросов, совместные просмотры и цены похожих товаров. Лучший измеренный ROC-AUC **0,66119** на той же val и **0,63212** на новых устройствах. Прирост к 0,66089 мал, интервал разницы включает ноль. [Код и воспроизведение](experiments/auc70/README.md) · [Последнее сравнение](experiments/auc70/next/README.md)
 
+В следующем эксперименте добавили аналоги товара и сравнение с прошлыми показами устройства. ROC-AUC вырос до **0,66141**. [Ошибки по срезам и результаты](experiments/auc70/next/errors/README.md)
+
 ## Начало работы
 
 Клонируйте репозиторий и подготовьте окружение Python 3.12. Команды для macOS и Linux:
 
 ```sh
-git clone git@github.com:aydarchikz/avito-click-prediction.git
+git clone https://github.com/OPSphystech420/avito-click-prediction.git
 cd avito-click-prediction
 python3.12 -m venv .venv
 source .venv/bin/activate
